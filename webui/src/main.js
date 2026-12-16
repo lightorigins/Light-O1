@@ -1,11 +1,17 @@
 import "./styles.css";
 
 import { controlApi } from "./api.js";
+import { decodeMotion } from "./local-motion.js";
 import { PreviewSurface } from "./preview.js";
 import { initUsability, t } from "./usability.js";
 
 const $ = (selector) => document.querySelector(selector);
+const localOnly = new URLSearchParams(location.search).get("local") === "1";
+document.body.classList.toggle("local-only", localOnly);
 const elements = {
+  importMotion: $("[data-import-motion]"),
+  motionFile: $("[data-motion-file]"),
+  importError: $("[data-import-error]"),
   systemState: $("[data-system-state]"),
   systemStateLabel: $("[data-system-state-label]"),
   controlIndicator: $("[data-control-indicator]"),
@@ -56,6 +62,8 @@ const state = {
   service: "offline",
   lastServiceError: null,
   busy: false,
+  localFile: "",
+  importError: "",
   generations: [],
   previews: [],
   selected: 0,
@@ -67,6 +75,7 @@ const state = {
 
 const secondPreview = new PreviewSurface($("[data-second-canvas]"));
 const preview = new PreviewSurface($("[data-preview-canvas]"), {
+  studio: localOnly,
   onFrame(frame, count) {
     secondPreview.setPlaying(false);
     secondPreview.seek(frame);
@@ -107,6 +116,7 @@ function updateActions() {
   elements.serviceStart.disabled = !["stopped", "error"].includes(state.service) || state.busy;
   elements.serviceStop.disabled = ["stopped", "offline"].includes(state.service) || state.busy;
   elements.generate.disabled = !ready || state.busy;
+  elements.importMotion.disabled = state.busy;
   $("[data-download]").disabled = state.busy || !state.generations[state.selected];
   $("[data-service-hint]").textContent = state.busy
     ? (document.documentElement.lang === "zh-CN" ? "任务运行中，请等待结果。" : "A task is running. Waiting for its result.")
@@ -246,7 +256,66 @@ function clearSonic(message = "Generate an action, then run Sonic for the select
   elements.sonicPlaceholder.querySelector("small").textContent = message;
 }
 
+function showImportError(message) {
+  state.importError = message;
+  elements.importError.textContent = t(message);
+  elements.importError.hidden = !message;
+}
+
+function renderLocalInfo() {
+  if (state.localFile) {
+    elements.previewCaption.textContent = state.localFile;
+    elements.previewSubtitle.textContent = [
+      t("Local file"), elements.runtimeFrames.textContent + " " + t("frames"), elements.runtimeDuration.textContent,
+    ].join(" · ");
+    elements.reasoningState.textContent = t("Local file");
+    elements.reasoning.textContent = t("Playback only. No data was uploaded.");
+    elements.actionIdentity.textContent = t("Local file");
+  } else if (localOnly) {
+    elements.previewCaption.textContent = t("Choose a 138D motion JSON");
+    elements.previewSubtitle.textContent = t("Playback stays in this browser.");
+  }
+  showImportError(state.importError);
+}
+
+async function importMotion() {
+  const file = elements.motionFile.files[0];
+  elements.motionFile.value = "";
+  if (!file || state.busy) return;
+  if (file.size > 16 * 1024 * 1024) return showImportError("Choose a JSON file up to 16 MiB.");
+  state.busy = true;
+  updateActions();
+  try {
+    // Validate before replacing a working preview. Local data never gets a server generation ID.
+    const action = decodeMotion(JSON.parse(await file.text()));
+    clearInference();
+    state.localFile = file.name;
+    preview.setActions([action], action.fps);
+    elements.play.disabled = preview.frameCount < 2;
+    elements.play.textContent = preview.playing ? "Ⅱ" : "▶";
+    elements.resetView.disabled = false;
+    elements.runtimeFrames.textContent = String(action.num_frames);
+    elements.runtimeDuration.textContent = `${(action.num_frames / action.fps).toFixed(2)} s`;
+    renderLocalInfo();
+  } catch (error) {
+    const messages = {
+      format: "Choose a single human_action_138_v1 result with 138 values per frame at 20 FPS.",
+      values: "Invalid motion values or joint rotations. Check the original JSON.",
+      length: "Choose a motion with at most 4096 frames.",
+    };
+    showImportError(messages[error.code] || "Cannot read this file. Choose a valid JSON file.");
+  } finally {
+    state.busy = false;
+    updateActions();
+  }
+}
+
+elements.importMotion.addEventListener("click", () => elements.motionFile.click());
+elements.motionFile.addEventListener("change", importMotion);
+
 function clearInference() {
+  state.localFile = "";
+  showImportError("");
   state.generations = [];
   state.previews = [];
   state.selected = 0;
@@ -361,6 +430,8 @@ async function generate() {
     return;
   }
   state.busy = true;
+  state.localFile = "";
+  showImportError("");
   elements.generateLabel.textContent = t("Generating…");
   elements.previewCaption.textContent = "Autoregressive generation in progress";
   elements.previewSubtitle.textContent = "Reasoning and action use independent sampling controls.";
@@ -516,6 +587,10 @@ document.addEventListener("keydown", (event) => {
 
 async function initialize() {
   clearInference();
+  if (localOnly) {
+    renderLocalInfo();
+    return;
+  }
   try {
     applyDefaults(await controlApi.defaults());
     setReady(elements.controlIndicator, true);
@@ -529,6 +604,7 @@ async function initialize() {
 }
 
 const library = initUsability({ prompt: elements.prompt, onLanguage() {
+  renderLocalInfo();
   elements.serviceStart.textContent = t(state.remote ? "Connect service" : "Start service");
   elements.serviceStop.textContent = t(state.remote ? "Disconnect" : "Stop");
   elements.sonicStatus.textContent = t(state.sonicAvailable ? "Available" : "Unavailable");

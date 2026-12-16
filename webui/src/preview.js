@@ -55,7 +55,7 @@ function normalizeAction(payload) {
 }
 
 export class PreviewSurface {
-  constructor(canvas, { onFrame } = {}) {
+  constructor(canvas, { onFrame, studio = false } = {}) {
     this.canvas = canvas;
     this.onFrame = onFrame;
     this.action = normalizeAction(null);
@@ -72,7 +72,7 @@ export class PreviewSurface {
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
-      alpha: false,
+      alpha: studio,
       preserveDrawingBuffer: true,
       powerPreference: "high-performance",
     });
@@ -83,7 +83,7 @@ export class PreviewSurface {
     this.canvas.dataset.renderer = "three";
     this.canvas.dataset.cameraView = "sonic-mujoco";
 
-    this.scene.add(new THREE.HemisphereLight(0xc9dcff, 0x121728, 2.6));
+    this.scene.add(new THREE.HemisphereLight(0xc9dcff, 0x121728, studio ? 1.4 : 2.6));
     const keyLight = new THREE.DirectionalLight(0xffffff, 3.3);
     keyLight.position.set(3.5, 5.5, 4.5);
     this.scene.add(keyLight);
@@ -140,6 +140,31 @@ export class PreviewSurface {
     this.contact.rotation.x = -Math.PI / 2;
     this.contact.position.y = -0.07;
     this.scene.add(this.contact);
+    if (studio) {
+      // The local viewer uses a transparent stage over a CSS backdrop.
+      this.scene.background = null;
+      this.scene.fog = null;
+      this.grid.visible = false;
+      this.contact.visible = false;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.toneMappingExposure = 1.06;
+      rimLight.color.setHex(0xe1edff);
+      rimLight.intensity = 4;
+      keyLight.color.setHex(0xfffbf1);
+      keyLight.castShadow = true;
+      keyLight.shadow.radius = 6;
+      keyLight.shadow.camera.left = keyLight.shadow.camera.bottom = -2;
+      keyLight.shadow.camera.right = keyLight.shadow.camera.top = 2;
+      keyLight.shadow.camera.updateProjectionMatrix();
+      this.floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(12, 12),
+        new THREE.ShadowMaterial({ color: 0x273750, opacity: 0.26 }),
+      );
+      this.floor.rotation.x = -Math.PI / 2;
+      this.floor.receiveShadow = true;
+      this.keyLight = keyLight;
+      this.scene.add(this.floor, keyLight.target);
+    }
 
     this.orbit = {
       yaw: SONIC_ORBIT_YAW,
@@ -164,6 +189,7 @@ export class PreviewSurface {
     loadMannequinTemplate().then((template) => {
       if (this.destroyed) return;
       this.avatar = new MannequinAvatar(template);
+      if (studio) this.avatar.mesh.traverse((node) => { if (node.isMesh) node.castShadow = true; });
       this.scene.add(this.avatar.mesh);
       this.render();
     }).catch(() => {
@@ -301,6 +327,11 @@ export class PreviewSurface {
     } else {
       this.rootAxes.quaternion.identity();
     }
+    if (this.floor) {
+      this.floor.position.set(root.x, -0.07, root.z);
+      this.keyLight.position.set(root.x - 3, 6, root.z + 3);
+      this.keyLight.target.position.set(root.x, 0.8, root.z);
+    }
     this.contact.position.x = root.x;
     this.contact.position.z = root.z;
     this.grid.position.x = Math.round(root.x / 2) * 2;
@@ -346,6 +377,9 @@ export class PreviewSurface {
     this.contactMaterial.dispose();
     this.grid.geometry.dispose();
     this.grid.material.dispose();
+    this.floor?.geometry.dispose();
+    this.floor?.material.dispose();
+    this.keyLight?.shadow.dispose();
     this.renderer.dispose();
   }
 }
