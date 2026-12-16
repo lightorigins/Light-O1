@@ -193,6 +193,24 @@ loading is asynchronous, so generation becomes available only once that API repo
 > not expose it directly to the Internet.
 
 
+#### Play a local motion JSON
+
+Choose **Import JSON** in **Human Action View** to play a single 20 FPS motion. For playback alone,
+serve the [bundled WebUI](server/webui) from the repository root with Python 3:
+
+```bash
+python3 -m http.server 8765 --bind 127.0.0.1 --directory server/webui
+```
+
+Open [the local viewer](http://127.0.0.1:8765/?local=1). This mode reads the file in your browser, with no
+model, inference server, or file upload. Use the play button and timeline to inspect individual frames.
+
+The [browser decoder](webui/src/local-motion.js) expects a JSON object with `representation` set to
+`human_action_138_v1`, `fps` set to 20, `dim` set to 138, and `frames` equal to the row count of `motion`.
+Each row contains 138 numbers in [representation order](light_deploy/action_tokenizer/representation.py).
+The viewer accepts up to 4,096 frames and 16 MiB per file. Importing replaces the displayed result.
+ZIP downloads and Sonic simulation require a server-generated action.
+
 ### 4.6 Sonic example: Unitree G1 simulation
 
 Our [tech blog](https://www.lightorigins.com/en/blog/light-o1) demonstrates Light-O1-Preview on both

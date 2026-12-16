@@ -6,6 +6,10 @@ working with what it returns.
 Light-O1 turns a natural-language instruction into a sequence of whole-body humanoid actions, together with
 the reasoning trace it produced on the way. This repository is the inference runtime for it.
 
+For **playback of an existing motion JSON**, skip inference setup. Follow
+[Play a local motion JSON](README.md#play-a-local-motion-json) in the README. Use the bundled WebUI
+with `?local=1` on loopback. The file stays in the browser. No model or GPU is required.
+
 ## 1. First, work out what the user's machine can actually run
 
 Do this **before** suggesting an install. The wrong branch here wastes a multi-gigabyte download.

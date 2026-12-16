@@ -16,6 +16,15 @@ export function rememberPrompt(storage, prompt) {
 }
 
 const chinese = {
+  "Import JSON": "导入 JSON", "Local file": "本地文件", frames: "帧",
+  "Choose a 138D motion JSON": "选择一个 138D 动作 JSON 文件",
+  "Playback stays in this browser.": "文件仅在当前浏览器中播放。",
+  "Playback only. No data was uploaded.": "仅供本地播放，文件未上传。",
+  "Choose a JSON file up to 16 MiB.": "请选择不超过 16 MiB 的 JSON 文件。",
+  "Choose a single human_action_138_v1 result with 138 values per frame at 20 FPS.": "请选择单条 human_action_138_v1 动作，每帧 138 维，帧率 20 FPS。",
+  "Invalid motion values or joint rotations. Check the original JSON.": "动作数值或关节旋转无效，请检查原始 JSON 文件。",
+  "Choose a motion with at most 4096 frames.": "请选择不超过 4096 帧的动作。",
+  "Cannot read this file. Choose a valid JSON file.": "无法读取文件，请选择有效的 JSON 文件。",
   "Action inference workspace": "动作推理工作台", WORKSPACE: "工作区", Control: "控制服务",
   "Inference only": "仅推理与仿真", Inference: "推理", "Model service": "模型服务",
   "Checkpoint path": "模型路径", "Loaded model": "已加载模型", "Action Representation": "动作表示",

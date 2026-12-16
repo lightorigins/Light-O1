@@ -110,7 +110,10 @@ def test_public_webui_is_text_only() -> None:
     index = (WEBUI / "index.html").read_text(encoding="utf-8")
     javascript = (WEBUI / "src" / "main.js").read_text(encoding="utf-8")
 
-    assert 'type="file"' not in index
+    # Only the local motion player accepts files. Inference input stays text-only.
+    assert 'type="file"' not in index[:index.index("data-skeleton-panel")]
+    assert index.count('type="file"') == 1
+    assert 'type="file" data-motion-file accept=".json,application/json"' in index
     assert "data-images" not in index
     assert "Add images" not in index
     assert "vision" not in index.lower()

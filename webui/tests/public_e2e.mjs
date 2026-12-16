@@ -168,7 +168,8 @@ try {
   assert(await page.locator("[data-control-workspace]").isVisible());
   assert(await page.locator("[data-activity-panel]").isVisible());
   assert(await page.locator("[data-prompt-composer]").isVisible());
-  assert.equal(await page.locator('input[type="file"]').count(), 0);
+  assert.equal(await page.locator('[data-prompt-composer] input[type="file"]').count(), 0);
+  assert.equal(await page.locator('[data-motion-file]').getAttribute("accept"), ".json,application/json");
   assert(!/add images|vision/i.test(await page.locator("body").innerText()));
   const thinkingToggle = page.locator("[data-thinking-toggle]");
   assert.equal(await thinkingToggle.getAttribute("aria-checked"), "true");
@@ -335,6 +336,25 @@ try {
   assert(requests.includes("/api/generations/g2/action"));
   assert(requests.includes("/api/generations/g2/sonic/sim"));
   assert(!requests.some((path) => /humanoid-mesh|approve|send/.test(path)));
+  // The same packaged UI can run on a static server without contacting the control API.
+  const local = await context.newPage();
+  const localRequests = [];
+  local.on("request", request => localRequests.push(request));
+  local.on("pageerror", error => pageErrors.push(error.message));
+  await local.goto(new URL("/?local=1", baseUrl).href);
+  const file = local.locator("[data-motion-file]");
+  const row = [0, 0, 1, 0, ...Array(22).fill([1, 0, 0, 0, 1, 0]).flat(), 0, 1];
+  const data = { representation: "human_action_138_v1", fps: 20, frames: 2, dim: 138, motion: [row, row] };
+  const input = { name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) };
+  await file.setInputFiles(input);
+  await local.waitForSelector("[data-play]:enabled");
+  assert.equal(await local.locator("[data-timeline]").getAttribute("max"), "1");
+  assert.equal(await local.locator("[data-play]").textContent(), "▶"); // reduced motion
+  await file.setInputFiles({ ...input, buffer: Buffer.from("{}") });
+  await local.waitForSelector("[data-import-error]:visible");
+  assert.equal(await local.locator("[data-timeline]").getAttribute("max"), "1");
+  assert(!localRequests.some(r => r.method() !== "GET" || new URL(r.url()).pathname.startsWith("/api/")));
+  assert.deepEqual(pageErrors, []);
   process.stdout.write(
     `${JSON.stringify({
       selected_generation: "g2",

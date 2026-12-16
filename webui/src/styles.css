@@ -843,11 +843,47 @@ button:disabled {
 }
 
 .skeleton-panel {
-  grid-template-rows: 68px auto minmax(300px, 1fr) 52px;
+  grid-template-rows: auto auto minmax(300px, 1fr) 52px;
 }
 
 .skeleton-panel > .visual-heading {
   grid-row: 1;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.motion-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.motion-actions button {
+  min-height: 32px;
+  font-size: 12px;
+  border-radius: 5px;
+}
+
+.motion-actions [data-import-motion] {
+  color: white;
+  background: var(--blue);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.motion-actions [data-import-motion]:hover:not(:disabled) { background: #204fc7; }
+.motion-actions button:disabled { opacity: 0.55; }
+[data-import-error] {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--red);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+[data-preview-caption] {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .skeleton-panel > .candidate-picker {
@@ -1336,4 +1372,49 @@ button:disabled {
   .prompt-composer, .inference-output { grid-template-columns: minmax(0, 1fr); }
   .composer-tools, .output-stats, .output-heading, .reasoning-block { grid-column: 1 / -1; }
   .visual-workspace { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Static playback mode uses the same canvas and timeline without the service panels. */
+.local-only .control-pane,
+.local-only .prompt-composer,
+.local-only .inference-output,
+.local-only .sonic-panel,
+.local-only .header-context > span {
+  display: none;
+}
+
+.local-only { overflow: auto; }
+.local-only .playground,
+.local-only .interaction-pane,
+.local-only .visual-workspace {
+  display: block;
+  height: auto;
+}
+
+.local-only .skeleton-panel {
+  max-width: 1400px;
+  margin: 0 auto;
+  height: calc(100dvh - 90px);
+  min-height: 490px;
+}
+
+.local-only .preview-stage {
+  background:
+    radial-gradient(ellipse at 12% 19%, #fffaf1a6, transparent 70%),
+    radial-gradient(ellipse at 100% 18%, #51607940, transparent 66%),
+    linear-gradient(#9daabc, #ced5de 50%, #e4e8ed 76%, #c7d0dc);
+}
+
+.local-only .viewport-corners { display: none; }
+.local-only .preview-copy { color: #202d40; }
+.local-only .preview-copy span {
+  text-transform: none;
+  font-size: 13px;
+  letter-spacing: normal;
+}
+
+.local-only .preview-copy small {
+  color: #36465c;
+  font-size: 12px;
+  flex-shrink: 0;
 }

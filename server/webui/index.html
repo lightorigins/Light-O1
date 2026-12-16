@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#f4f5f7" />
     <meta name="description" content="Light Deploy compact humanoid action playground." />
     <title>Light Deploy · Action Workspace</title>
-    <script type="module" crossorigin src="/assets/index-B0gjcLIP.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BuHLrzLM.css">
+    <script type="module" crossorigin src="/assets/index-CLhWsXiO.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-JAF8fkVA.css">
   </head>
   <body>
     <header class="app-header">
@@ -165,7 +165,12 @@
           <article class="visual-panel skeleton-panel" data-skeleton-panel>
             <div class="visual-heading">
               <div><span>KINEMATICS · MESH</span><h2>Human Action View</h2></div>
-              <button type="button" data-reset-view disabled>Reset view</button>
+              <div class="motion-actions">
+                <input type="file" data-motion-file accept=".json,application/json" hidden />
+                <button type="button" data-import-motion>Import JSON</button>
+                <button type="button" data-reset-view disabled>Reset view</button>
+              </div>
+              <p data-import-error role="alert" hidden></p>
             </div>
             <div class="candidate-picker" data-candidate-picker hidden>
               <button type="button" data-candidate-index="0" aria-pressed="true"><span>Candidate 1</span><small data-candidate-seed="0">—</small></button>
