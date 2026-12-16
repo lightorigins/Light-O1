@@ -346,6 +346,16 @@ try {
   const row = [0, 0, 1, 0, ...Array(22).fill([1, 0, 0, 0, 1, 0]).flat(), 0, 1];
   const data = { representation: "human_action_138_v1", fps: 20, frames: 2, dim: 138, motion: [row, row] };
   const input = { name: "sample.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)) };
+  // On short screens the prompt library used to overlap the import button.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.locator("[data-import-motion]").click({ timeout: 5000 }),
+  ]);
+  await chooser.setFiles(input);
+  await page.waitForFunction(() => document.querySelector("[data-preview-caption]").textContent === "sample.json");
+  assert(await page.locator("[data-download]").isDisabled());
+  assert(await page.locator("[data-sonic]").isDisabled());
   await file.setInputFiles(input);
   await local.waitForSelector("[data-play]:enabled");
   assert.equal(await local.locator("[data-timeline]").getAttribute("max"), "1");

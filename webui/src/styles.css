@@ -594,7 +594,8 @@ button:disabled {
   min-height: 0;
   overflow: auto;
   background: var(--paper);
-  grid-template-rows: auto auto minmax(430px, 1fr);
+  /* Scroll the pane instead of letting prompt controls overlap the viewer. */
+  grid-template-rows: max-content max-content minmax(max-content, 1fr);
 }
 
 .prompt-composer {
